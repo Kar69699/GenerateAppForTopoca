@@ -1,0 +1,19 @@
+SELECT jsonb_build_array(
+    (
+        SELECT jsonb_build_object(
+            'Name', x ->> 'Name',
+            'Language', 'hy'
+        )
+        FROM jsonb_array_elements(pr."NameLocalizations"::jsonb) x
+        WHERE x ->> 'Language' = 'hy'
+        LIMIT 1
+    ),
+    jsonb_build_object(
+        'InputData', p."InputData"
+    )
+) AS names
+FROM public."ProcessInstances" p
+JOIN public."Principals" pr
+    ON pr."Id" = p."ApplicantId"
+WHERE p."DefininitionId" = '0e980f15-276a-492b-8d14-b8f9f945603b'
+AND p."Created">'2025-12-21 05:11:02.155049+00'

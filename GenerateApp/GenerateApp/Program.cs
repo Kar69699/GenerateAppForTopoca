@@ -11,7 +11,7 @@ namespace JsonToCSharpObject
     {
         static void Main(string[] args)
         {
-            string jsonFilePath = "C:\\Users\\karen.v.sargsyan\\Desktop\\Փոխկապ\\dataAllName.csv";
+            string jsonFilePath = "C:\\Users\\karen.v.sargsyan\\Desktop\\Փոխկապ\\10-23-2026.csv";
             string sourceFile = $"C:\\Users\\karen.v.sargsyan\\Desktop\\Փոխկապ\\temp.xls";
             var jsonStrings = File.ReadAllLines(jsonFilePath);
 
@@ -23,18 +23,34 @@ namespace JsonToCSharpObject
                     fixedJson = fixedJson.Substring(1, fixedJson.Length - 2);
                 }
 
+                Console.WriteLine(fixedJson);
+
                 using var doc = JsonDocument.Parse(fixedJson);
 
                 var inputDataElement = doc.RootElement
                     .EnumerateArray()
-                    .First(x => x.TryGetProperty("InputData", out _))
-                    .GetProperty("InputData");
+                    .FirstOrDefault(x =>
+                        x.ValueKind == JsonValueKind.Object &&
+                        x.TryGetProperty("InputData", out var inputData) &&
+                        inputData.ValueKind == JsonValueKind.Object)
+                    .TryGetProperty("InputData", out var validInputData)
+                    ? validInputData
+                    : default;
+
+                if (inputDataElement.ValueKind != JsonValueKind.Object)
+                {
+                    Console.WriteLine("InputData օբյեկտը չի գտնվել կամ null է։ Անցնում ենք հաջորդ տողին։");
+                    continue;
+                }
+                
                 var rootObjects =
                     JsonSerializer.Deserialize<Dictionary<string, List<EmployeeRaw>>>(inputDataElement.GetRawText());
 
                 var nameProperty = doc.RootElement
                     .EnumerateArray()
-                    .FirstOrDefault(x => x.TryGetProperty("Name", out _));
+                    .FirstOrDefault(x =>
+                        x.ValueKind == JsonValueKind.Object &&
+                        x.TryGetProperty("Name", out _));
 
                 string excelFileName = "default";
 
@@ -49,7 +65,7 @@ namespace JsonToCSharpObject
                     excelFileName = "default";
                 }
 
-                string basePath = $"C:\\Users\\karen.v.sargsyan\\Desktop\\Փոխկապ\\{excelFileName}";
+                string basePath = $"C:\\Users\\karen.v.sargsyan\\Desktop\\Փոխկապ\\output\\{excelFileName}";
                 string destinationFile = basePath + ".xls";
                 int counter = 1;
 
@@ -79,7 +95,7 @@ namespace JsonToCSharpObject
                         foreach (var elementRaw in rootObjects)
                         {
                             SetRawDataFamily(elementRaw, ref i, sheet);
-                            if (elementIndex == 16) // 17-й элемент (индексация начинается с 0)
+                            if (elementIndex == 16) 
                             {
                                 break;
                             }
@@ -102,7 +118,10 @@ namespace JsonToCSharpObject
                     {
                         Console.WriteLine($"Ошибка десериализации JSON: {ex.Message}");
                     }
-
+                    catch (Exception e)
+                    {
+                        Console.WriteLine(e.ToString());
+                    }
                     using (var fsForWrite = new FileStream(destinationFile, FileMode.Open, FileAccess.Write))
                     {
                         workbook.Write(fsForWrite);
@@ -252,7 +271,7 @@ namespace JsonToCSharpObject
                     }
                 }
 
-                if (elementIndex == 16) // 17-й элемент (индексация начинается с 0)
+                if (elementIndex == 16)
                 {
                     break;
                 }
